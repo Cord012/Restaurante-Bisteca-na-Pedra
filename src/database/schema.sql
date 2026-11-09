@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS movimentacoes (
 -- Pratos do cardápio
 CREATE TABLE IF NOT EXISTS pratos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT NOT NULL
+    nome TEXT NOT NULL,
+    preco REAL NOT NULL DEFAULT 0
 );
 
 -- Quanto de cada insumo um prato consome (a unidade vem do próprio insumo)

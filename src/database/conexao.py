@@ -17,5 +17,11 @@ def inicializar_banco():
 
     cursor = conn.cursor()
     cursor.executescript(script_sql)
+
+    # Bancos criados antes do preço não têm a coluna: acrescenta se faltar
+    colunas = [coluna[1] for coluna in cursor.execute("PRAGMA table_info(pratos)")]
+    if "preco" not in colunas:
+        cursor.execute("ALTER TABLE pratos ADD COLUMN preco REAL NOT NULL DEFAULT 0")
+
     conn.commit()
     conn.close()

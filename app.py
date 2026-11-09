@@ -25,6 +25,8 @@ from src.database.pratos import (
     consultar_ingredientes,
     inserir_ingrediente,
     deletar_ingrediente,
+    existe_prato_com_nome,
+    existe_ingrediente,
 )
 
 app = Flask(__name__)
@@ -90,10 +92,47 @@ def resumo():
         "atencao": atencao,
     })
 
+def ler_nome(dados):
+    nome = (dados.get("nome") or "").strip()
+    return nome or None
+
+# Confere os campos do insumo e devolve a mensagem de erro, ou None se estiver tudo certo
+def validar_insumo(dados):
+    if ler_nome(dados) is None:
+        return "Informe o nome do insumo."
+
+    if not (dados.get("unidade") or "").strip():
+        return "Informe a unidade do insumo."
+
+    try:
+        quantidade = float(dados["quantidade"])
+    except (KeyError, TypeError, ValueError):
+        return "Informe uma quantidade válida."
+    if quantidade < 0:
+        return "A quantidade não pode ser negativa."
+
+    try:
+        minima = float(dados.get("quantidade_minima") or 0)
+    except (TypeError, ValueError):
+        return "Informe uma quantidade mínima válida."
+    if minima < 0:
+        return "A quantidade mínima não pode ser negativa."
+
+    validade = dados.get("validade")
+    if validade:
+        try:
+            date.fromisoformat(validade)
+        except (TypeError, ValueError):
+            return "Validade inválida. Use o formato AAAA-MM-DD."
+
+    return None
 
 @app.route("/api/insumos", methods=["POST"])
 def criar_insumo():
-    dados = request.get_json()
+    dados = request.get_json() or {}
+    erro = validar_insumo(dados)
+    if erro:
+        return jsonify({"erro": erro}), 400
     novo = Insumo(
         None,
         dados["nome"],
@@ -107,7 +146,10 @@ def criar_insumo():
 
 @app.route("/api/insumos/<int:insumo_id>", methods=["PUT"])
 def editar_insumo(insumo_id):
-    dados = request.get_json()
+    dados = request.get_json() or {}
+    erro = validar_insumo(dados)
+    if erro:
+        return jsonify({"erro": erro}), 400
     editado = Insumo(
         insumo_id,
         dados["nome"],
@@ -170,44 +212,70 @@ def ler_nome(dados):
     nome = (dados.get("nome") or "").strip()
     return nome or None
 
+# Devolve o preço com 2 casas (0 se não vier), ou None se for inválido ou negativo
+def ler_preco(dados):
+    try:
+        preco = float(dados.get("preco") or 0)
+    except (TypeError, ValueError):
+        return None
+    return round(preco, 2) if preco >= 0 else None
+
+# Lista todos os pratos com o preço e o total de ingredientes de cada um
 @app.route("/api/pratos", methods=["GET"])
 def listar_pratos():
     return jsonify([
-        {"id": linha[0], "nome": linha[1], "total_ingredientes": linha[2]}
+        {"id": linha[0], "nome": linha[1], "total_ingredientes": linha[2], "preco": linha[3]}
         for linha in consultar_pratos()
     ])
 
+# Cadastra um prato novo e devolve o id dele
 @app.route("/api/pratos", methods=["POST"])
 def criar_prato():
-    nome = ler_nome(request.get_json() or {})
+    dados = request.get_json() or {}
+    nome = ler_nome(dados)
     if nome is None:
         return jsonify({"erro": "Informe o nome do prato."}), 400
-    novo_id = inserir_prato(nome)
+    preco = ler_preco(dados)
+    if preco is None:
+        return jsonify({"erro": "Informe um preço válido (0 ou mais)."}), 400
+    if existe_prato_com_nome(nome):
+        return jsonify({"erro": "Já existe um prato com esse nome."}), 409
+    novo_id = inserir_prato(nome, preco)
     return jsonify({"mensagem": "Prato cadastrado com sucesso.", "id": novo_id}), 201
 
+# Mostra um prato com a lista de ingredientes dele
 @app.route("/api/pratos/<int:prato_id>", methods=["GET"])
 def detalhar_prato(prato_id):
     prato = buscar_prato_por_id(prato_id)
     if prato is None:
         return jsonify({"erro": "Prato não encontrado."}), 404
     ingredientes = [ingrediente_para_dict(l) for l in consultar_ingredientes(prato_id)]
-    return jsonify({"id": prato[0], "nome": prato[1], "ingredientes": ingredientes})
+    return jsonify({"id": prato[0], "nome": prato[1], "preco": prato[2], "ingredientes": ingredientes})
 
+# Edita o nome e o preço de um prato
 @app.route("/api/pratos/<int:prato_id>", methods=["PUT"])
 def editar_prato(prato_id):
-    nome = ler_nome(request.get_json() or {})
+    dados = request.get_json() or {}
+    nome = ler_nome(dados)
     if nome is None:
         return jsonify({"erro": "Informe o nome do prato."}), 400
-    if not atualizar_prato(prato_id, nome):
+    preco = ler_preco(dados)
+    if preco is None:
+        return jsonify({"erro": "Informe um preço válido (0 ou mais)."}), 400
+    if existe_prato_com_nome(nome, prato_id):
+        return jsonify({"erro": "Já existe um prato com esse nome."}), 409
+    if not atualizar_prato(prato_id, nome, preco):
         return jsonify({"erro": "Prato não encontrado."}), 404
     return jsonify({"mensagem": "Prato atualizado com sucesso."})
 
+# Remove um prato e os ingredientes dele
 @app.route("/api/pratos/<int:prato_id>", methods=["DELETE"])
 def remover_prato(prato_id):
     if not deletar_prato(prato_id):
         return jsonify({"erro": "Prato não encontrado."}), 404
     return jsonify({"mensagem": "Prato removido com sucesso."})
 
+# Adiciona um insumo e a quantidade dele como ingrediente do prato
 @app.route("/api/pratos/<int:prato_id>/ingredientes", methods=["POST"])
 def adicionar_ingrediente(prato_id):
     if buscar_prato_por_id(prato_id) is None:
@@ -216,10 +284,14 @@ def adicionar_ingrediente(prato_id):
     quantidade = ler_quantidade(dados)
     if quantidade is None:
         return jsonify({"erro": "Informe uma quantidade maior que zero."}), 400
+    insumo_id = dados.get("insumo_id")
+    if existe_ingrediente(prato_id, insumo_id):
+        return jsonify({"erro": "Esse insumo já está no prato."}), 409
     if not inserir_ingrediente(prato_id, dados.get("insumo_id"), quantidade):
         return jsonify({"erro": "Insumo não encontrado."}), 404
     return jsonify({"mensagem": "Ingrediente adicionado com sucesso."}), 201
 
+# Remove um ingrediente do prato
 @app.route("/api/pratos/<int:prato_id>/ingredientes/<int:ingrediente_id>", methods=["DELETE"])
 def remover_ingrediente(prato_id, ingrediente_id):
     if not deletar_ingrediente(prato_id, ingrediente_id):
