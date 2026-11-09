@@ -7,6 +7,7 @@ function escapar(texto) {
   return div.innerHTML;
 }
 
+// Preenche os 4 números dos cards do topo
 function preencherCards(resumo) {
   document.getElementById("num-em-falta").textContent = resumo.em_falta;
   document.getElementById("num-estoque-baixo").textContent = resumo.estoque_baixo;
@@ -14,6 +15,7 @@ function preencherCards(resumo) {
   document.getElementById("num-total").textContent = resumo.total;
 }
 
+// Desenha a tabela "Produtos que precisam de atenção"
 function preencherAtencao(lista) {
   const caixa = document.getElementById("lista-atencao");
 
@@ -39,18 +41,21 @@ function preencherAtencao(lista) {
   caixa.innerHTML = html;
 }
 
+// Formata como o texto de dias restantes aparece na tela
 function textoDias(dias) {
   if (dias === 0) return "Vence hoje";
   if (dias === 1) return "Vence em 1 dia";
   return `Vence em ${dias} dias`;
 }
 
+// Escolhe a cor do ponto: quanto menos dias, mais vermelho
 function corDoPonto(dias) {
   if (dias <= 1) return "vermelho";
   if (dias <= 3) return "laranja";
   return "verde";
 }
 
+// Desenha a lista "Próximos do vencimento"
 function preencherVencimentos(lista) {
   const caixa = document.getElementById("lista-vencimentos");
 
@@ -73,6 +78,7 @@ function preencherVencimentos(lista) {
   caixa.innerHTML = html;
 }
 
+// Busca o resumo no servidor e preenche as 3 partes da tela
 async function carregarResumo() {
   try {
     const resposta = await fetch("/api/resumo");
@@ -86,4 +92,5 @@ async function carregarResumo() {
   }
 }
 
+// Ao abrir a página, carrega o resumo
 carregarResumo();

@@ -1,21 +1,26 @@
 // Busca os insumos no backend e preenche a tela de Estoque.
 
+// Quantos dias antes de vencer o insumo aparece como "Próximo do vencimento"
 const DIAS_ALERTA_VENCIMENTO = 5;
 
+// Lista de insumos que veio do servidor
 let insumos = [];
 
+// Troca caracteres especiais por texto seguro, para não quebrar o HTML
 function escapar(texto) {
   const div = document.createElement("div");
   div.textContent = texto;
   return div.innerHTML;
 }
 
+// Converte a data de AAAA-MM-DD para DD/MM/AAAA
 function formatarData(iso) {
   if (!iso) return "-";
   const [ano, mes, dia] = iso.split("-");
   return `${dia}/${mes}/${ano}`;
 }
 
+// Decide a cor e o texto da etiqueta de situação do insumo
 function calcularStatus(insumo) {
   if (insumo.quantidade <= 0) {
     return { classe: "vermelho", texto: "Em falta" };
@@ -32,6 +37,7 @@ function calcularStatus(insumo) {
   return { classe: "verde", texto: "Normal" };
 }
 
+// Desenha a tabela de insumos com a lista recebida
 function renderizarInsumos(lista) {
   const caixa = document.getElementById("lista-insumos");
 
@@ -60,6 +66,7 @@ function renderizarInsumos(lista) {
   caixa.innerHTML = html;
 }
 
+// Filtra os insumos pelo texto da busca e redesenha a tabela
 function aplicarFiltro() {
   const termo = document.getElementById("busca-insumo").value.trim().toLowerCase();
   const filtrados = termo
@@ -68,6 +75,7 @@ function aplicarFiltro() {
   renderizarInsumos(filtrados);
 }
 
+// Busca os insumos no servidor e atualiza a tabela
 async function carregarInsumos() {
   try {
     const resposta = await fetch("/api/insumos");
@@ -78,10 +86,12 @@ async function carregarInsumos() {
   }
 }
 
+// Elementos do modal (janela) de adicionar e editar insumo
 const modal = document.getElementById("modal-insumo");
 const formInsumo = document.getElementById("form-insumo");
 const modalErro = document.getElementById("modal-erro");
 
+// Abre o modal, vazio para adicionar ou preenchido para editar
 function abrirModal(insumo) {
   formInsumo.reset();
   modalErro.textContent = "";
@@ -103,10 +113,12 @@ function abrirModal(insumo) {
   document.getElementById("campo-nome").focus();
 }
 
+// Esconde o modal
 function fecharModal() {
   modal.classList.remove("aberto");
 }
 
+// Envia o formulário do insumo: cria (POST) ou edita (PUT)
 async function salvarInsumo(evento) {
   evento.preventDefault();
   modalErro.textContent = "";
@@ -143,6 +155,7 @@ async function salvarInsumo(evento) {
   }
 }
 
+// Pede confirmação e remove o insumo
 async function excluirInsumo(id) {
   const insumo = insumos.find((item) => item.id === Number(id));
   if (!insumo || !confirm(`Remover "${insumo.nome}" do estoque?`)) return;
@@ -151,6 +164,7 @@ async function excluirInsumo(id) {
   carregarInsumos();
 }
 
+// Liga os botões e o formulário do modal às suas funções
 document.getElementById("botao-adicionar-insumo").addEventListener("click", () => abrirModal(null));
 document.getElementById("modal-cancelar").addEventListener("click", fecharModal);
 document.getElementById("modal-fechar").addEventListener("click", fecharModal);
@@ -159,8 +173,10 @@ modal.addEventListener("click", (evento) => {
 });
 formInsumo.addEventListener("submit", salvarInsumo);
 
+// Filtra a tabela a cada letra digitada na busca
 document.getElementById("busca-insumo").addEventListener("input", aplicarFiltro);
 
+// Ao clicar no lápis abre a edição, e ao clicar na lixeira remove
 document.getElementById("lista-insumos").addEventListener("click", (evento) => {
   const editar = evento.target.closest(".editar");
   const excluir = evento.target.closest(".excluir");
@@ -168,4 +184,5 @@ document.getElementById("lista-insumos").addEventListener("click", (evento) => {
   if (excluir) excluirInsumo(excluir.dataset.id);
 });
 
+// Ao abrir a página, carrega os insumos
 carregarInsumos();
