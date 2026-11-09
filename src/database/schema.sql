@@ -19,3 +19,19 @@ CREATE TABLE IF NOT EXISTS movimentacoes (
     data DATE NOT NULL DEFAULT (date('now', 'localtime')),
     FOREIGN KEY (insumo_id) REFERENCES insumos (id)
 );
+
+-- Pratos do cardápio
+CREATE TABLE IF NOT EXISTS pratos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL
+);
+
+-- Quanto de cada insumo um prato consome (a unidade vem do próprio insumo)
+CREATE TABLE IF NOT EXISTS prato_ingredientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prato_id INTEGER NOT NULL,
+    insumo_id INTEGER NOT NULL,
+    quantidade REAL NOT NULL,
+    FOREIGN KEY (prato_id) REFERENCES pratos (id),
+    FOREIGN KEY (insumo_id) REFERENCES insumos (id)
+);

@@ -16,6 +16,16 @@ from src.database.insumos import (
 )
 
 from src.database.movimentacoes import registrar_entrada, registrar_saida
+from src.database.pratos import (
+    inserir_prato,
+    consultar_pratos,
+    buscar_prato_por_id,
+    atualizar_prato,
+    deletar_prato,
+    consultar_ingredientes,
+    inserir_ingrediente,
+    deletar_ingrediente,
+)
 
 app = Flask(__name__)
 
@@ -134,6 +144,7 @@ def entrada_insumo(insumo_id):
         return jsonify({"erro": "Insumo não encontrado."}), 404
     return jsonify({"mensagem": "Entrada registrada com sucesso."}), 201
 
+@app.route("/api/insumos/<int:insumo_id>/saida", methods=["POST"])
 def saida_insumo(insumo_id):
     quantidade = ler_quantidade(request.get_json() or {})
     if quantidade is None:
@@ -145,6 +156,75 @@ def saida_insumo(insumo_id):
     if resultado == "estoque_insuficiente":
         return jsonify({"erro": "Estoque insuficiente."}), 409
     return jsonify({"mensagem": "Saída registrada com sucesso."}), 201
+
+def ingrediente_para_dict(linha):
+    return {
+        "id": linha[0],
+        "insumo_id": linha[1],
+        "nome": linha[2],
+        "quantidade": linha[3],
+        "unidade": linha[4],
+    }
+
+def ler_nome(dados):
+    nome = (dados.get("nome") or "").strip()
+    return nome or None
+
+@app.route("/api/pratos", methods=["GET"])
+def listar_pratos():
+    return jsonify([
+        {"id": linha[0], "nome": linha[1], "total_ingredientes": linha[2]}
+        for linha in consultar_pratos()
+    ])
+
+@app.route("/api/pratos", methods=["POST"])
+def criar_prato():
+    nome = ler_nome(request.get_json() or {})
+    if nome is None:
+        return jsonify({"erro": "Informe o nome do prato."}), 400
+    novo_id = inserir_prato(nome)
+    return jsonify({"mensagem": "Prato cadastrado com sucesso.", "id": novo_id}), 201
+
+@app.route("/api/pratos/<int:prato_id>", methods=["GET"])
+def detalhar_prato(prato_id):
+    prato = buscar_prato_por_id(prato_id)
+    if prato is None:
+        return jsonify({"erro": "Prato não encontrado."}), 404
+    ingredientes = [ingrediente_para_dict(l) for l in consultar_ingredientes(prato_id)]
+    return jsonify({"id": prato[0], "nome": prato[1], "ingredientes": ingredientes})
+
+@app.route("/api/pratos/<int:prato_id>", methods=["PUT"])
+def editar_prato(prato_id):
+    nome = ler_nome(request.get_json() or {})
+    if nome is None:
+        return jsonify({"erro": "Informe o nome do prato."}), 400
+    if not atualizar_prato(prato_id, nome):
+        return jsonify({"erro": "Prato não encontrado."}), 404
+    return jsonify({"mensagem": "Prato atualizado com sucesso."})
+
+@app.route("/api/pratos/<int:prato_id>", methods=["DELETE"])
+def remover_prato(prato_id):
+    if not deletar_prato(prato_id):
+        return jsonify({"erro": "Prato não encontrado."}), 404
+    return jsonify({"mensagem": "Prato removido com sucesso."})
+
+@app.route("/api/pratos/<int:prato_id>/ingredientes", methods=["POST"])
+def adicionar_ingrediente(prato_id):
+    if buscar_prato_por_id(prato_id) is None:
+        return jsonify({"erro": "Prato não encontrado."}), 404
+    dados = request.get_json() or {}
+    quantidade = ler_quantidade(dados)
+    if quantidade is None:
+        return jsonify({"erro": "Informe uma quantidade maior que zero."}), 400
+    if not inserir_ingrediente(prato_id, dados.get("insumo_id"), quantidade):
+        return jsonify({"erro": "Insumo não encontrado."}), 404
+    return jsonify({"mensagem": "Ingrediente adicionado com sucesso."}), 201
+
+@app.route("/api/pratos/<int:prato_id>/ingredientes/<int:ingrediente_id>", methods=["DELETE"])
+def remover_ingrediente(prato_id, ingrediente_id):
+    if not deletar_ingrediente(prato_id, ingrediente_id):
+        return jsonify({"erro": "Ingrediente não encontrado."}), 404
+    return jsonify({"mensagem": "Ingrediente removido com sucesso."})
 
 if __name__ == "__main__":
     inicializar_banco()

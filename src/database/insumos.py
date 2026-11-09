@@ -61,6 +61,7 @@ def deletar_insumo(insumo_id):
     conn = conectar()
     cursor = conn.cursor()
 
+    cursor.execute("DELETE FROM prato_ingredientes WHERE insumo_id = ?", (insumo_id,))
     cursor.execute("DELETE FROM insumos WHERE id = ?", (insumo_id,))
 
     conn.commit()

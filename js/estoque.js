@@ -78,41 +78,69 @@ async function carregarInsumos() {
   }
 }
 
-async function adicionarInsumo() {
-  const nome = prompt("Nome do insumo:");
-  if (!nome) return;
-  const quantidade = Number(prompt("Quantidade:", "0"));
-  const unidade = prompt("Unidade (kg, unidade, fardo...):", "kg");
-  const quantidadeMinima = Number(prompt("Quantidade mínima:", "0"));
-  const validade = prompt("Validade (AAAA-MM-DD, deixe vazio se não tiver):", "") || null;
+const modal = document.getElementById("modal-insumo");
+const formInsumo = document.getElementById("form-insumo");
+const modalErro = document.getElementById("modal-erro");
 
-  await fetch("/api/insumos", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nome, quantidade, unidade, quantidade_minima: quantidadeMinima, validade }),
-  });
+function abrirModal(insumo) {
+  formInsumo.reset();
+  modalErro.textContent = "";
 
-  carregarInsumos();
+  if (insumo) {
+    document.getElementById("modal-titulo").textContent = "Editar insumo";
+    document.getElementById("campo-id").value = insumo.id;
+    document.getElementById("campo-nome").value = insumo.nome;
+    document.getElementById("campo-unidade").value = insumo.unidade;
+    document.getElementById("campo-quantidade").value = insumo.quantidade;
+    document.getElementById("campo-quantidade-minima").value = insumo.quantidade_minima;
+    document.getElementById("campo-validade").value = insumo.validade || "";
+  } else {
+    document.getElementById("modal-titulo").textContent = "Adicionar insumo";
+    document.getElementById("campo-id").value = "";
+  }
+
+  modal.classList.add("aberto");
+  document.getElementById("campo-nome").focus();
 }
 
-async function editarInsumo(id) {
-  const insumo = insumos.find((item) => item.id === Number(id));
-  if (!insumo) return;
+function fecharModal() {
+  modal.classList.remove("aberto");
+}
 
-  const nome = prompt("Nome do insumo:", insumo.nome);
-  if (!nome) return;
-  const quantidade = Number(prompt("Quantidade:", insumo.quantidade));
-  const unidade = prompt("Unidade:", insumo.unidade);
-  const quantidadeMinima = Number(prompt("Quantidade mínima:", insumo.quantidade_minima));
-  const validade = prompt("Validade (AAAA-MM-DD):", insumo.validade || "") || null;
+async function salvarInsumo(evento) {
+  evento.preventDefault();
+  modalErro.textContent = "";
 
-  await fetch(`/api/insumos/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nome, quantidade, unidade, quantidade_minima: quantidadeMinima, validade }),
-  });
+  const id = document.getElementById("campo-id").value;
+  const corpo = {
+    nome: document.getElementById("campo-nome").value.trim(),
+    unidade: document.getElementById("campo-unidade").value.trim(),
+    quantidade: Number(document.getElementById("campo-quantidade").value),
+    quantidade_minima: Number(document.getElementById("campo-quantidade-minima").value),
+    validade: document.getElementById("campo-validade").value || null,
+  };
 
-  carregarInsumos();
+  const url = id ? `/api/insumos/${id}` : "/api/insumos";
+  const metodo = id ? "PUT" : "POST";
+
+  try {
+    const resposta = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+
+    if (!resposta.ok) {
+      const erro = await resposta.json();
+      modalErro.textContent = erro.erro || "Não foi possível salvar o insumo.";
+      return;
+    }
+
+    fecharModal();
+    carregarInsumos();
+  } catch (erro) {
+    modalErro.textContent = "Não foi possível conectar ao servidor.";
+  }
 }
 
 async function excluirInsumo(id) {
@@ -123,13 +151,20 @@ async function excluirInsumo(id) {
   carregarInsumos();
 }
 
-document.getElementById("botao-adicionar-insumo").addEventListener("click", adicionarInsumo);
+document.getElementById("botao-adicionar-insumo").addEventListener("click", () => abrirModal(null));
+document.getElementById("modal-cancelar").addEventListener("click", fecharModal);
+document.getElementById("modal-fechar").addEventListener("click", fecharModal);
+modal.addEventListener("click", (evento) => {
+  if (evento.target === modal) fecharModal();
+});
+formInsumo.addEventListener("submit", salvarInsumo);
+
 document.getElementById("busca-insumo").addEventListener("input", aplicarFiltro);
 
 document.getElementById("lista-insumos").addEventListener("click", (evento) => {
   const editar = evento.target.closest(".editar");
   const excluir = evento.target.closest(".excluir");
-  if (editar) editarInsumo(editar.dataset.id);
+  if (editar) abrirModal(insumos.find((item) => item.id === Number(editar.dataset.id)));
   if (excluir) excluirInsumo(excluir.dataset.id);
 });
 
