@@ -1,19 +1,29 @@
 // Busca pratos e ingredientes no backend e preenche a tela de Pratos.
 
+// Lista de pratos que veio do servidor
 let pratos = [];
+// Id do prato aberto no painel da direita
 let pratoSelecionadoId = null;
+// true quando o modal está editando, false quando está criando
 let modoEdicaoPrato = false;
 
+// Troca caracteres especiais por texto seguro, para não quebrar o HTML
 function escapar(texto) {
   const div = document.createElement("div");
   div.textContent = texto;
   return div.innerHTML;
 }
-
+// Formata como o Texto aparece no front
 function textoIngredientes(total) {
   return total === 1 ? "1 ingrediente" : `${total} ingredientes`;
 }
 
+// Formata o preço como R$ 29,90
+function formatarPreco(valor) {
+  return "R$ " + Number(valor).toFixed(2).replace(".", ",");
+}
+
+// Envia dados em JSON para o servidor (POST ou PUT) e devolve se deu certo
 async function enviarJson(url, metodo, corpo) {
   const resposta = await fetch(url, {
     method: metodo,
@@ -29,6 +39,7 @@ async function enviarJson(url, metodo, corpo) {
 
 // ---------- lista da esquerda ----------
 
+// Desenha a lista de pratos na esquerda, já filtrada pela busca
 function renderizarLista() {
   const termo = document.getElementById("busca-prato").value.trim().toLowerCase();
   const filtrados = pratos.filter((p) => p.nome.toLowerCase().includes(termo));
@@ -49,13 +60,14 @@ function renderizarLista() {
         </div>
         <div>
           <div class="item-nome">${escapar(prato.nome)}</div>
-          <div class="item-sub">${textoIngredientes(prato.total_ingredientes)}</div>
+          <div class="item-sub">${formatarPreco(prato.preco)} · ${textoIngredientes(prato.total_ingredientes)}</div>
         </div>
       </div>`;
   }
   caixa.innerHTML = html;
 }
 
+// Busca os pratos no servidor e atualiza a lista e o painel
 async function carregarPratos() {
   try {
     const resposta = await fetch("/api/pratos");
@@ -74,6 +86,7 @@ async function carregarPratos() {
 
 // ---------- painel da direita ----------
 
+// Mostra o nome e os ingredientes do prato selecionado
 async function carregarPainel() {
   const painel = document.getElementById("painel-prato");
 
@@ -93,7 +106,8 @@ async function carregarPainel() {
   }
 
   document.getElementById("prato-nome").textContent = prato.nome;
-  document.getElementById("prato-sub").textContent = textoIngredientes(prato.ingredientes.length);
+  document.getElementById("prato-sub").textContent =
+    `${formatarPreco(prato.preco)} · ${textoIngredientes(prato.ingredientes.length)}`;
 
   const caixa = document.getElementById("lista-ingredientes");
   if (prato.ingredientes.length === 0) {
@@ -118,34 +132,40 @@ async function carregarPainel() {
 
 // ---------- modais ----------
 
+// Mostra uma janela (modal) pelo id
 function abrirModal(id) {
   document.getElementById(id).classList.add("aberto");
 }
 
+// Esconde uma janela (modal) pelo id
 function fecharModal(id) {
   document.getElementById(id).classList.remove("aberto");
 }
 
+// Abre o modal do prato             (vazio para criar ou preenchido para editar)
 function abrirModalPrato(editar) {
   modoEdicaoPrato = editar;
   document.getElementById("modal-prato-erro").textContent = "";
   document.getElementById("modal-prato-titulo").textContent = editar ? "Editar prato" : "Adicionar prato";
   const atual = pratos.find((p) => p.id === pratoSelecionadoId);
   document.getElementById("campo-prato-nome").value = editar && atual ? atual.nome : "";
+  document.getElementById("campo-prato-preco").value = editar && atual ? atual.preco : "";
   abrirModal("modal-prato");
   document.getElementById("campo-prato-nome").focus();
 }
 
+// Envia o formulário do prato: cria (POST) ou edita (PUT)
 async function salvarPrato(evento) {
   evento.preventDefault();
   const erro = document.getElementById("modal-prato-erro");
   const nome = document.getElementById("campo-prato-nome").value.trim();
+  const preco = Number(document.getElementById("campo-prato-preco").value);
 
   const url = modoEdicaoPrato ? `/api/pratos/${pratoSelecionadoId}` : "/api/pratos";
   const metodo = modoEdicaoPrato ? "PUT" : "POST";
 
   try {
-    const { ok, dados } = await enviarJson(url, metodo, { nome });
+    const { ok, dados } = await enviarJson(url, metodo, { nome, preco });
     if (!ok) {
       erro.textContent = dados.erro || "Não foi possível salvar o prato.";
       return;
@@ -158,6 +178,7 @@ async function salvarPrato(evento) {
   }
 }
 
+// Pede confirmação e remove o prato selecionado
 async function excluirPrato() {
   const atual = pratos.find((p) => p.id === pratoSelecionadoId);
   if (!atual || !confirm(`Remover o prato "${atual.nome}"?`)) return;
@@ -166,6 +187,7 @@ async function excluirPrato() {
   carregarPratos();
 }
 
+// Abre o modal de ingrediente e carrega os insumos no campo de seleção
 async function abrirModalIngrediente() {
   const erro = document.getElementById("modal-ingrediente-erro");
   erro.textContent = "";
@@ -186,12 +208,14 @@ async function abrirModalIngrediente() {
   abrirModal("modal-ingrediente");
 }
 
+// Mostra a unidade (kg, L...) do insumo escolhido ao lado da quantidade
 function atualizarUnidade() {
   const select = document.getElementById("campo-insumo");
   const opcao = select.options[select.selectedIndex];
   document.getElementById("campo-unidade-ingrediente").textContent = opcao ? `(${opcao.dataset.unidade})` : "";
 }
 
+// Envia o formulário e adiciona o ingrediente ao prato
 async function salvarIngrediente(evento) {
   evento.preventDefault();
   const erro = document.getElementById("modal-ingrediente-erro");
@@ -214,6 +238,7 @@ async function salvarIngrediente(evento) {
   }
 }
 
+// Remove um ingrediente do prato selecionado
 async function removerIngrediente(id) {
   await fetch(`/api/pratos/${pratoSelecionadoId}/ingredientes/${id}`, { method: "DELETE" });
   carregarPratos();
@@ -221,6 +246,7 @@ async function removerIngrediente(id) {
 
 // ---------- eventos ----------
 
+// Liga cada botão, campo e formulário à sua função
 document.getElementById("botao-adicionar-prato").addEventListener("click", () => abrirModalPrato(false));
 document.getElementById("botao-editar-prato").addEventListener("click", () => abrirModalPrato(true));
 document.getElementById("botao-excluir-prato").addEventListener("click", excluirPrato);
@@ -230,6 +256,7 @@ document.getElementById("campo-insumo").addEventListener("change", atualizarUnid
 document.getElementById("form-prato").addEventListener("submit", salvarPrato);
 document.getElementById("form-ingrediente").addEventListener("submit", salvarIngrediente);
 
+// Fecha o modal ao clicar no X, em Cancelar ou no fundo escuro
 document.querySelectorAll("[data-fechar]").forEach((el) => {
   el.addEventListener("click", () => fecharModal(el.dataset.fechar));
 });
@@ -239,6 +266,7 @@ document.querySelectorAll(".overlay-modal").forEach((overlay) => {
   });
 });
 
+// Ao clicar em um prato da lista, seleciona ele e abre no painel
 document.getElementById("lista-pratos").addEventListener("click", (evento) => {
   const item = evento.target.closest(".item-prato");
   if (!item) return;
@@ -247,9 +275,11 @@ document.getElementById("lista-pratos").addEventListener("click", (evento) => {
   carregarPainel();
 });
 
+// Ao clicar no X de um ingrediente, remove ele
 document.getElementById("lista-ingredientes").addEventListener("click", (evento) => {
   const remover = evento.target.closest(".remover-ingrediente");
   if (remover) removerIngrediente(remover.dataset.id);
 });
 
+// Ao abrir a página, carrega os pratos
 carregarPratos();
