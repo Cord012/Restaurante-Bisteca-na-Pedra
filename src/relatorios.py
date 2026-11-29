@@ -1,8 +1,7 @@
 import math
 from datetime import timedelta
 
-from src.database.insumos import consultar_insumos
-from src.database.relatorios import consultar_consumo, consultar_historico, contar_movimentacoes
+from src.database.relatorios import consultar_dados_relatorio
 from src.datas import hoje
 
 DIAS_MEDIA = 7       # quantos dias entram na média de consumo
@@ -59,33 +58,43 @@ def sugerir_compras(insumos, consumo_recente):
     return sorted(sugestoes, key=lambda item: item["nome"])
 
 
+# Quanto saiu (consumo) de cada insumo entre duas datas: (id, nome, unidade, total)
+def somar_consumo(movimentos, inicio, fim):
+    totais = {}
+    for data, insumo_id, nome, unidade, tipo, _motivo, total, _vezes in movimentos:
+        if tipo == "saida" and inicio.isoformat() <= data <= fim.isoformat():
+            anterior = totais.get(insumo_id, (insumo_id, nome, unidade, 0))[3]
+            totais[insumo_id] = (insumo_id, nome, unidade, anterior + total)
+    return [totais[insumo_id] for insumo_id in sorted(totais)]
+
+
 def montar_relatorio():
     fim = hoje()
     inicio_atual = fim.replace(day=1)
     fim_anterior = inicio_atual - timedelta(days=1)
     inicio_anterior = fim_anterior.replace(day=1)
+    inicio_historico = fim - timedelta(days=DIAS_HISTORICO - 1)
+
+    # busca de uma vez o período mais antigo que o relatório precisa
+    movimentos, insumos = consultar_dados_relatorio(min(inicio_anterior, inicio_historico), fim)
 
     comparativo = montar_comparativo(
-        consultar_consumo(inicio_anterior, fim_anterior),
-        consultar_consumo(inicio_atual, fim),
+        somar_consumo(movimentos, inicio_anterior, fim_anterior),
+        somar_consumo(movimentos, inicio_atual, fim),
     )
-    consumo_recente = consultar_consumo(fim - timedelta(days=DIAS_MEDIA - 1), fim)
+    consumo_recente = somar_consumo(movimentos, fim - timedelta(days=DIAS_MEDIA - 1), fim)
 
-    historico = [
-        {"data": data, "nome": nome, "unidade": unidade, "tipo": tipo,
-         "quantidade": round(total, 2), "motivo": motivo}
-        for data, nome, unidade, tipo, total, motivo
-        in consultar_historico(fim - timedelta(days=DIAS_HISTORICO - 1), fim)
-    ]
-
+    historico = []
+    perdas = []
     totais = {"entrada": 0, "saida": 0, "perda": 0}
-    totais.update(dict(contar_movimentacoes(inicio_atual, fim)))
-
-    perdas = [
-        {"data": data, "nome": nome, "unidade": unidade, "quantidade": round(total, 2), "motivo": motivo}
-        for data, nome, unidade, tipo, total, motivo in consultar_historico(inicio_anterior, fim)
-        if tipo == "perda"
-    ]
+    for data, _insumo_id, nome, unidade, tipo, motivo, total, vezes in movimentos:
+        item = {"data": data, "nome": nome, "unidade": unidade, "quantidade": round(total, 2), "motivo": motivo}
+        if data >= inicio_historico.isoformat():
+            historico.append({**item, "tipo": tipo})
+        if data >= inicio_atual.isoformat():
+            totais[tipo] += vezes
+        if tipo == "perda" and data >= inicio_anterior.isoformat():
+            perdas.append(item)
 
     return {
         "periodo": {
@@ -94,7 +103,7 @@ def montar_relatorio():
             "hoje": fim.isoformat(),
         },
         "comparativo": comparativo,
-        "reposicao": sugerir_compras(consultar_insumos(), consumo_recente),
+        "reposicao": sugerir_compras(insumos, consumo_recente),
         "dias_media": DIAS_MEDIA,
         "dias_cobertura": DIAS_COBERTURA,
         "dias_historico": DIAS_HISTORICO,
