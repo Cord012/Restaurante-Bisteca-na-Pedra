@@ -2139,3 +2139,29 @@ button:disabled { opacity: 0.6; cursor: wait; }
   .cards.cards-3 { grid-template-columns: 1fr; }
   .abas { overflow-x: auto; }
 }
+
+/* =========================================
+   CONTRASTE: fundo mais escuro, bordas e textos mais fortes
+   ========================================= */
+
+body { background: #dfe3ea; }
+
+.card, .caixa, .periodo {
+  border: 1px solid #b9c1cf;
+  box-shadow: 0 2px 6px rgba(16, 25, 46, 0.14);
+}
+
+.busca, .botao-borda, .botao-adicionar, .tabela-ing, .campo input, .campo select { border-color: #aab3c3; }
+
+.linha, .linha-estoque, .linha-ing, .vencimento, .ranking-item, .item-prato, .abas { border-bottom-color: #ccd2dc; }
+
+.linha.critico { background: #fbe9e9; }
+.badge.vermelho { background: #fbdada; color: #a92323; }
+.badge.laranja { background: #fbe9c6; color: #845207; }
+.badge.roxo { background: #e2defa; color: #4b3fae; }
+.badge.verde { background: #cfefde; color: #12663c; }
+
+.subtitulo, .texto, .dias, .item-sub, .prato-sub, .aba, .legenda, .legenda span, .rotulo, .pos, .eixo-y,
+.campo label, .explicacao, .vazio, .linha.cabecalho, .linha-estoque.cabecalho, .linha-ing.cabecalho { color: #3d4555; }
+
+.linha.cabecalho, .linha-estoque.cabecalho, .linha-ing.cabecalho { font-weight: bold; }
