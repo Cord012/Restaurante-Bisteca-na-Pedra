@@ -1,4 +1,5 @@
 from src.database.conexao import conectar
+from src.datas import hoje
 
 
 def registrar_entrada(insumo_id, quantidade):
@@ -13,12 +14,12 @@ def registrar_entrada(insumo_id, quantidade):
 
     # soma ao estoque e guarda no histórico (as duas coisas no mesmo commit)
     cursor.execute(
-        "UPDATE insumos SET quantidade = quantidade + ? WHERE id = ?",
+        "UPDATE insumos SET quantidade = ROUND(quantidade + ?, 3) WHERE id = ?",
         (quantidade, insumo_id)
     )
     cursor.execute(
-        "INSERT INTO movimentacoes (insumo_id, tipo, quantidade) VALUES (?, 'entrada', ?)",
-        (insumo_id, quantidade)
+        "INSERT INTO movimentacoes (insumo_id, tipo, quantidade, data) VALUES (?, 'entrada', ?, ?)",
+        (insumo_id, quantidade, hoje().isoformat())
     )
 
     conn.commit()
@@ -42,12 +43,12 @@ def registrar_saida(insumo_id, quantidade, tipo="saida", motivo=None):
         return "estoque_insuficiente"
 
     cursor.execute(
-        "UPDATE insumos SET quantidade = quantidade - ? WHERE id = ?",
+        "UPDATE insumos SET quantidade = ROUND(quantidade - ?, 3) WHERE id = ?",
         (quantidade, insumo_id)
     )
     cursor.execute(
-        "INSERT INTO movimentacoes (insumo_id, tipo, quantidade, motivo) VALUES (?, ?, ?, ?)",
-        (insumo_id, tipo, quantidade, motivo)
+        "INSERT INTO movimentacoes (insumo_id, tipo, quantidade, motivo, data) VALUES (?, ?, ?, ?, ?)",
+        (insumo_id, tipo, quantidade, motivo, hoje().isoformat())
     )
 
     conn.commit()

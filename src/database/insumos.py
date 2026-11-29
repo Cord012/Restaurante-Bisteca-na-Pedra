@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from src.database.conexao import conectar
+from src.datas import hoje
 from src.insumos import Insumo
 
 DIAS_ALERTA_VENCIMENTO = 5
@@ -61,7 +64,9 @@ def deletar_insumo(insumo_id):
     conn = conectar()
     cursor = conn.cursor()
 
+    # primeiro apaga o que aponta para o insumo (o Turso exige essa ordem)
     cursor.execute("DELETE FROM prato_ingredientes WHERE insumo_id = ?", (insumo_id,))
+    cursor.execute("DELETE FROM movimentacoes WHERE insumo_id = ?", (insumo_id,))
     cursor.execute("DELETE FROM insumos WHERE id = ?", (insumo_id,))
 
     conn.commit()
@@ -102,7 +107,13 @@ def consultar_insumos_a_vencer():
     conn = conectar()
     cursor = conn.cursor()
 
-    cursor.execute(f"SELECT * FROM insumos WHERE validade IS NOT NULL AND validade BETWEEN date('now') AND date('now', '+{DIAS_ALERTA_VENCIMENTO} days')")
+    # entram os que vencem nos próximos dias e os que já venceram mas ainda estão no estoque
+    limite = hoje() + timedelta(days=DIAS_ALERTA_VENCIMENTO)
+    cursor.execute(
+        "SELECT * FROM insumos WHERE validade IS NOT NULL AND validade <= ? "
+        "AND (validade >= ? OR quantidade > 0) ORDER BY validade",
+        (limite.isoformat(), hoje().isoformat())
+    )
 
     resultado = cursor.fetchall()
     conn.close()
