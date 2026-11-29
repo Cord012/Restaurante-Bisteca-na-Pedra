@@ -37,6 +37,8 @@
       </a>
     </div>
 
+    <a class="sair" href="/logout">Sair</a>
+
   </nav>
 
   <!-- CONTEÚDO -->
@@ -47,11 +49,18 @@
         <div class="titulo">Estoque</div>
         <div class="subtitulo">Gerencie os insumos, cadastre novos produtos e registre as movimentações.</div>
       </div>
-      <button class="botao-verde" id="botao-adicionar-insumo">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Adicionar insumo
-      </button>
+      <div class="botoes-topo">
+        <button type="button" class="botao-borda" data-movimento="entrada">Entrada</button>
+        <button type="button" class="botao-borda" data-movimento="saida">Saída</button>
+        <button type="button" class="botao-borda" data-movimento="perda">Perda</button>
+        <button class="botao-verde" id="botao-adicionar-insumo">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Adicionar insumo
+        </button>
+      </div>
     </div>
+
+    <div class="aviso-topo" id="aviso-estoque"></div>
 
     <!-- FILTROS -->
     <div class="filtros">
@@ -106,14 +115,14 @@
           </div>
           <div class="campo">
             <label for="campo-quantidade">Quantidade</label>
-            <input type="number" id="campo-quantidade" step="0.01" min="0" required>
+            <input type="number" id="campo-quantidade" step="0.001" min="0" required>
           </div>
         </div>
 
         <div class="campo-linha">
           <div class="campo">
             <label for="campo-quantidade-minima">Quantidade mínima</label>
-            <input type="number" id="campo-quantidade-minima" step="0.01" min="0" required>
+            <input type="number" id="campo-quantidade-minima" step="0.001" min="0" required>
           </div>
           <div class="campo">
             <label for="campo-validade">Validade</label>
@@ -132,38 +141,50 @@
     </div>
   </div>
 
-  <!-- RODAPÉ -->
-  <div class="rodape">
+  <!-- MODAL: ENTRADA, SAÍDA E PERDA -->
+  <div class="overlay-modal" id="modal-movimento">
+    <div class="caixa modal-conteudo">
 
-    <div class="rodape-menu">
+      <div class="modal-topo">
+        <div class="caixa-titulo" id="movimento-titulo">Registrar entrada</div>
+        <span class="modal-fechar" data-fechar-movimento>
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </span>
+      </div>
 
-      <div class="logo">
-        <div class="logo-icone">
-          <svg viewBox="0 0 24 24"><path d="M12.5 2c.8 2.9-1.7 4.2-2.6 6.4-.6 1.5-.5 3.1.5 4.2a3 3 0 004.9-2.2c0-1-.4-1.7-.4-1.7s.9 1 .9 2.6A5 5 0 018 16c0-5.1 3.3-7 4.5-11.3z"/></svg>
+      <form id="form-movimento">
+        <div class="campo">
+          <label for="movimento-insumo">Insumo</label>
+          <select id="movimento-insumo" required></select>
         </div>
-        Bisteca na Pedra
-      </div>
 
-      <div class="links">
-        <a class="link" href="/">
-          <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/></svg>
-          Início
-        </a>
-        <a class="link ativo" href="estoque.html">
-          <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-          Estoque
-        </a>
-        <a class="link" href="pratos.html">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 8v3a1 1 0 002 0V8"/><path d="M9 11v5"/><path d="M15 8c-1 0-1.5 1-1.5 2s.5 2 1.5 2v4"/></svg>
-          Pratos
-        </a>
-        <a class="link" href="relatorio.html">
-          <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="4" y2="12"/><line x1="10" y1="20" x2="10" y2="6"/><line x1="16" y1="20" x2="16" y2="14"/><line x1="20" y1="20" x2="20" y2="9"/></svg>
-          Relatórios
-        </a>
-      </div>
+        <div class="campo">
+          <label for="movimento-quantidade">Quantidade</label>
+          <input type="number" id="movimento-quantidade" step="0.001" min="0.001" required>
+        </div>
+
+        <div class="campo" id="movimento-campo-motivo">
+          <label for="movimento-motivo">Motivo da perda</label>
+          <select id="movimento-motivo">
+            <option>Vencimento</option>
+            <option>Descarte</option>
+            <option>Quebra ou acidente</option>
+          </select>
+        </div>
+
+        <div class="modal-erro" id="movimento-erro"></div>
+
+        <div class="modal-acoes">
+          <div class="botao-borda" data-fechar-movimento>Cancelar</div>
+          <button type="submit" class="botao-verde">Registrar</button>
+        </div>
+      </form>
 
     </div>
+  </div>
+
+  <!-- RODAPÉ -->
+  <div class="rodape">
 
     <div class="rodape-direitos">
       © 2026 Bisteca na Pedra. Todos os direitos reservados.
@@ -171,6 +192,7 @@
 
   </div>
 
+  <script src="../js/comum.js"></script>
   <script src="../js/estoque.js"></script>
 
 </body>

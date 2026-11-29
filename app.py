@@ -2,9 +2,13 @@ from datetime import date
 
 from flask import Flask, jsonify, request, send_from_directory
 
+from src.datas import hoje
 from src.insumos import Insumo
+from src.login import configurar_login
+from src.relatorios import montar_relatorio
 from src.database.conexao import inicializar_banco
 from src.database.insumos import (
+    buscar_insumo_por_id,
     inserir_insumo,
     consultar_insumos,
     atualizar_insumo,
@@ -27,9 +31,11 @@ from src.database.pratos import (
     deletar_ingrediente,
     existe_prato_com_nome,
     existe_ingrediente,
+    atualizar_ingrediente,
 )
 
 app = Flask(__name__)
+configurar_login(app)
 
 @app.route("/")
 def pagina_inicial():
@@ -64,33 +70,42 @@ def listar_insumos():
 
 @app.route("/api/resumo", methods=["GET"])
 def resumo():
+    # cada consulta é feita uma vez só (no banco da internet, cada uma leva um tempo)
+    em_falta = consultar_insumos_em_falta()
+    estoque_baixo = consultar_insumos_estoque_baixo()
+
     vencimentos = []
     for linha in consultar_insumos_a_vencer():
         item = linha_para_dict(linha)
         validade = date.fromisoformat(item["validade"])
-        item["dias"] = (validade - date.today()).days
+        item["dias"] = (validade - hoje()).days
         vencimentos.append(item)
 
     atencao = []
 
-    for linha in consultar_insumos_em_falta():
+    for linha in em_falta:
         item = linha_para_dict(linha)
         item["situacao"] = "em_falta"
         atencao.append(item)
-    
-    for linha in consultar_insumos_estoque_baixo():
-            item = linha_para_dict(linha)
-            item["situacao"] = "estoque_baixo"
-            atencao.append(item)
-    
+
+    for linha in estoque_baixo:
+        item = linha_para_dict(linha)
+        item["situacao"] = "estoque_baixo"
+        atencao.append(item)
+
     return jsonify({
         "total": contar_insumos(),
-        "em_falta": len(consultar_insumos_em_falta()),
-        "a_vencer": len(consultar_insumos_a_vencer()),
+        "em_falta": len(em_falta),
+        "a_vencer": len(vencimentos),
         "vencimentos": vencimentos,
-        "estoque_baixo": len(consultar_insumos_estoque_baixo()),
+        "estoque_baixo": len(estoque_baixo),
         "atencao": atencao,
     })
+
+# Consumo, comparação entre meses, sugestão de compra, histórico e perdas
+@app.route("/api/relatorios", methods=["GET"])
+def relatorios():
+    return jsonify(montar_relatorio())
 
 def ler_nome(dados):
     nome = (dados.get("nome") or "").strip()
@@ -193,11 +208,39 @@ def saida_insumo(insumo_id):
         return jsonify({"erro": "Informe uma quantidade maior que zero."}), 400
 
     resultado = registrar_saida(insumo_id, quantidade)
+    return responder_baixa(insumo_id, resultado, "Saída registrada com sucesso.")
+
+# Registra o que foi jogado fora, separado do consumo normal
+@app.route("/api/insumos/<int:insumo_id>/perda", methods=["POST"])
+def perda_insumo(insumo_id):
+    dados = request.get_json() or {}
+    quantidade = ler_quantidade(dados)
+    if quantidade is None:
+        return jsonify({"erro": "Informe uma quantidade maior que zero."}), 400
+
+    motivo = str(dados.get("motivo") or "").strip()
+    if not motivo:
+        return jsonify({"erro": "Informe o motivo da perda."}), 400
+
+    resultado = registrar_saida(insumo_id, quantidade, tipo="perda", motivo=motivo)
+    return responder_baixa(insumo_id, resultado, "Perda registrada com sucesso.")
+
+# Monta a resposta de uma saída ou perda, com aviso se o estoque ficou baixo
+def responder_baixa(insumo_id, resultado, mensagem):
     if resultado == "nao_encontrado":
         return jsonify({"erro": "Insumo não encontrado."}), 404
+
+    insumo = linha_para_dict(buscar_insumo_por_id(insumo_id))
+    sobrou = f"{insumo['quantidade']:g} {insumo['unidade']}"
     if resultado == "estoque_insuficiente":
-        return jsonify({"erro": "Estoque insuficiente."}), 409
-    return jsonify({"mensagem": "Saída registrada com sucesso."}), 201
+        return jsonify({"erro": f"Estoque insuficiente: só há {sobrou}."}), 409
+
+    resposta = {"mensagem": mensagem}
+    if insumo["quantidade"] <= 0:
+        resposta["aviso"] = f"Atenção: {insumo['nome']} acabou."
+    elif insumo["quantidade"] <= insumo["quantidade_minima"]:
+        resposta["aviso"] = f"Atenção: {insumo['nome']} está com estoque baixo ({sobrou})."
+    return jsonify(resposta), 201
 
 def ingrediente_para_dict(linha):
     return {
@@ -207,10 +250,6 @@ def ingrediente_para_dict(linha):
         "quantidade": linha[3],
         "unidade": linha[4],
     }
-
-def ler_nome(dados):
-    nome = (dados.get("nome") or "").strip()
-    return nome or None
 
 # Devolve o preço com 2 casas (0 se não vier), ou None se for inválido ou negativo
 def ler_preco(dados):
@@ -290,6 +329,16 @@ def adicionar_ingrediente(prato_id):
     if not inserir_ingrediente(prato_id, dados.get("insumo_id"), quantidade):
         return jsonify({"erro": "Insumo não encontrado."}), 404
     return jsonify({"mensagem": "Ingrediente adicionado com sucesso."}), 201
+
+# Edita a quantidade de um ingrediente do prato
+@app.route("/api/pratos/<int:prato_id>/ingredientes/<int:ingrediente_id>", methods=["PUT"])
+def editar_ingrediente(prato_id, ingrediente_id):
+    quantidade = ler_quantidade(request.get_json() or {})
+    if quantidade is None:
+        return jsonify({"erro": "Informe uma quantidade maior que zero."}), 400
+    if not atualizar_ingrediente(prato_id, ingrediente_id, quantidade):
+        return jsonify({"erro": "Ingrediente não encontrado."}), 404
+    return jsonify({"mensagem": "Ingrediente atualizado com sucesso."})
 
 # Remove um ingrediente do prato
 @app.route("/api/pratos/<int:prato_id>/ingredientes/<int:ingrediente_id>", methods=["DELETE"])

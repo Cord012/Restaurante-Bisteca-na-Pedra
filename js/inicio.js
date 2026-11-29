@@ -43,6 +43,8 @@ function preencherAtencao(lista) {
 
 // Formata como o texto de dias restantes aparece na tela
 function textoDias(dias) {
+  if (dias === -1) return "Venceu ontem";
+  if (dias < 0) return `Venceu há ${-dias} dias`;
   if (dias === 0) return "Vence hoje";
   if (dias === 1) return "Vence em 1 dia";
   return `Vence em ${dias} dias`;

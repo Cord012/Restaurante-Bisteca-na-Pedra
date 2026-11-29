@@ -6,6 +6,10 @@ let pratos = [];
 let pratoSelecionadoId = null;
 // true quando o modal está editando, false quando está criando
 let modoEdicaoPrato = false;
+// Ingredientes do prato aberto no painel
+let ingredientes = [];
+// Id do ingrediente sendo editado (null quando está adicionando)
+let ingredienteEditandoId = null;
 
 // Troca caracteres especiais por texto seguro, para não quebrar o HTML
 function escapar(texto) {
@@ -109,6 +113,7 @@ async function carregarPainel() {
   document.getElementById("prato-sub").textContent =
     `${formatarPreco(prato.preco)} · ${textoIngredientes(prato.ingredientes.length)}`;
 
+  ingredientes = prato.ingredientes;
   const caixa = document.getElementById("lista-ingredientes");
   if (prato.ingredientes.length === 0) {
     caixa.innerHTML = '<div class="painel-vazio">Este prato ainda não tem ingredientes.</div>';
@@ -122,8 +127,13 @@ async function carregarPainel() {
         <div>${escapar(ing.nome)}</div>
         <div>${ing.quantidade}</div>
         <div>${escapar(ing.unidade)}</div>
-        <div class="remover-ingrediente" data-id="${ing.id}" title="Remover">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <div class="acoes-ing">
+          <span class="editar-ingrediente" data-id="${ing.id}" title="Editar quantidade">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+          </span>
+          <span class="remover-ingrediente" data-id="${ing.id}" title="Remover">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </span>
         </div>
       </div>`;
   }
@@ -187,11 +197,14 @@ async function excluirPrato() {
   carregarPratos();
 }
 
-// Abre o modal de ingrediente e carrega os insumos no campo de seleção
-async function abrirModalIngrediente() {
+// Abre o modal de ingrediente: sem parâmetro adiciona, com um ingrediente edita a quantidade
+async function abrirModalIngrediente(ingrediente) {
   const erro = document.getElementById("modal-ingrediente-erro");
   erro.textContent = "";
-  document.getElementById("campo-ingrediente-quantidade").value = "";
+  ingredienteEditandoId = ingrediente ? ingrediente.id : null;
+  document.getElementById("modal-ingrediente-titulo").textContent = ingrediente ? "Editar quantidade" : "Adicionar ingrediente";
+  document.getElementById("botao-salvar-ingrediente").textContent = ingrediente ? "Salvar" : "Adicionar";
+  document.getElementById("campo-ingrediente-quantidade").value = ingrediente ? ingrediente.quantidade : "";
 
   const select = document.getElementById("campo-insumo");
   try {
@@ -204,6 +217,10 @@ async function abrirModalIngrediente() {
     erro.textContent = "Não foi possível carregar os insumos.";
   }
 
+  // na edição o insumo não muda, só a quantidade
+  select.disabled = Boolean(ingrediente);
+  if (ingrediente) select.value = ingrediente.insumo_id;
+
   atualizarUnidade();
   abrirModal("modal-ingrediente");
 }
@@ -215,7 +232,7 @@ function atualizarUnidade() {
   document.getElementById("campo-unidade-ingrediente").textContent = opcao ? `(${opcao.dataset.unidade})` : "";
 }
 
-// Envia o formulário e adiciona o ingrediente ao prato
+// Envia o formulário: adiciona (POST) ou edita a quantidade (PUT)
 async function salvarIngrediente(evento) {
   evento.preventDefault();
   const erro = document.getElementById("modal-ingrediente-erro");
@@ -226,9 +243,12 @@ async function salvarIngrediente(evento) {
   };
 
   try {
-    const { ok, dados } = await enviarJson(`/api/pratos/${pratoSelecionadoId}/ingredientes`, "POST", corpo);
+    const base = `/api/pratos/${pratoSelecionadoId}/ingredientes`;
+    const url = ingredienteEditandoId ? `${base}/${ingredienteEditandoId}` : base;
+    const metodo = ingredienteEditandoId ? "PUT" : "POST";
+    const { ok, dados } = await enviarJson(url, metodo, corpo);
     if (!ok) {
-      erro.textContent = dados.erro || "Não foi possível adicionar o ingrediente.";
+      erro.textContent = dados.erro || "Não foi possível salvar o ingrediente.";
       return;
     }
     fecharModal("modal-ingrediente");
@@ -250,7 +270,7 @@ async function removerIngrediente(id) {
 document.getElementById("botao-adicionar-prato").addEventListener("click", () => abrirModalPrato(false));
 document.getElementById("botao-editar-prato").addEventListener("click", () => abrirModalPrato(true));
 document.getElementById("botao-excluir-prato").addEventListener("click", excluirPrato);
-document.getElementById("botao-adicionar-ingrediente").addEventListener("click", abrirModalIngrediente);
+document.getElementById("botao-adicionar-ingrediente").addEventListener("click", () => abrirModalIngrediente(null));
 document.getElementById("busca-prato").addEventListener("input", renderizarLista);
 document.getElementById("campo-insumo").addEventListener("change", atualizarUnidade);
 document.getElementById("form-prato").addEventListener("submit", salvarPrato);
@@ -275,9 +295,11 @@ document.getElementById("lista-pratos").addEventListener("click", (evento) => {
   carregarPainel();
 });
 
-// Ao clicar no X de um ingrediente, remove ele
+// Ao clicar no lápis edita o ingrediente, e no X remove ele
 document.getElementById("lista-ingredientes").addEventListener("click", (evento) => {
+  const editar = evento.target.closest(".editar-ingrediente");
   const remover = evento.target.closest(".remover-ingrediente");
+  if (editar) abrirModalIngrediente(ingredientes.find((i) => i.id === Number(editar.dataset.id)));
   if (remover) removerIngrediente(remover.dataset.id);
 });
 

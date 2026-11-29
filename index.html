@@ -36,6 +36,8 @@
   </a>
 </div>
 
+    <a class="sair" href="/logout">Sair</a>
+
   </nav>
 
   <!-- CONTEÚDO -->
@@ -68,7 +70,7 @@
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
         <div class="numero" id="num-a-vencer">0</div>
-        <div class="texto">Próximos do vencimento</div>
+        <div class="texto">Vencidos ou a vencer</div>
       </div>
 
       <div class="card verde">
@@ -105,19 +107,19 @@
         <div class="caixa">
           <div class="caixa-titulo">Ações rápidas</div>
 
-          <div class="acao verde">
+          <a class="acao verde" href="pages/estoque.html?acao=entrada">
             <div class="acao-icone">
               <svg viewBox="0 0 24 24"><path d="M12 3v10"/><polyline points="8 9 12 13 16 9"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg>
             </div>
             Registrar entrada
-          </div>
+          </a>
 
-          <div class="acao laranja">
+          <a class="acao laranja" href="pages/estoque.html?acao=saida">
             <div class="acao-icone">
               <svg viewBox="0 0 24 24"><path d="M12 13V3"/><polyline points="8 7 12 3 16 7"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg>
             </div>
             Registrar saída
-          </div>
+          </a>
 
           <a class="acao azul" href="pages/estoque.html">
             <div class="acao-icone">
@@ -149,6 +151,7 @@
 
   </div>
 
+  <script src="js/comum.js"></script>
   <script src="js/inicio.js"></script>
 
 </body>

@@ -2098,3 +2098,44 @@ a {
 .linha-ing .remover-ingrediente { cursor: pointer; color: #d64545; display: flex; justify-content: flex-end; }
 .linha-ing .remover-ingrediente svg { width: 16px; height: 16px; }
 .painel-vazio { padding: 30px 14px; text-align: center; color: #6b7280; font-size: 14px; }
+
+/* =========================================
+   MENU: SAIR, MOVIMENTAÇÕES, RELATÓRIOS E LOGIN
+   ========================================= */
+
+.sair { justify-self: end; color: #b9c0d0; font-size: 14px; padding: 8px 12px; }
+.sair:hover { color: white; }
+
+.botoes-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+button.botao-borda { font-family: inherit; background: white; }
+
+.aviso-topo { display: none; padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; font-size: 14px; background: #e7f7ee; color: #21925a; }
+.aviso-topo.visivel { display: block; }
+.aviso-topo.alerta { background: #fdf3e3; color: #b3781c; }
+
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.tabela-ing .linha-ing { grid-template-columns: 2fr 1fr 1fr 60px; }
+.acoes-ing { display: flex; justify-content: flex-end; gap: 12px; }
+.linha-ing .editar-ingrediente { cursor: pointer; color: #6b7280; display: flex; }
+.linha-ing .editar-ingrediente svg { width: 16px; height: 16px; }
+
+.painel-aba .caixa-tabela { margin-top: 20px; }
+.linha.tabela-4 { grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+.linha.tabela-5 { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 8px; }
+.rolagem { overflow-x: auto; }
+.rolagem .linha { min-width: 480px; }
+.explicacao { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.badge.verde { background: #e7f7ee; color: #21925a; }
+.cards.cards-3 { grid-template-columns: repeat(3, 1fr); }
+
+.tela-login { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.caixa-login { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 4px; }
+.caixa-login .subtitulo { margin-bottom: 14px; }
+.caixa-login .botao-verde { justify-content: center; }
+
+@media (max-width: 700px) {
+  .topo-estoque, .topo-relatorio { flex-direction: column; }
+  .cards.cards-3 { grid-template-columns: 1fr; }
+  .abas { overflow-x: auto; }
+}

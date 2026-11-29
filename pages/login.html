@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar - Bisteca na Pedra</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <main class="tela-login">
+    <form class="caixa caixa-login" method="post" action="/login">
+
+      <div class="titulo">Bisteca na Pedra</div>
+      <div class="subtitulo">Digite a senha para acessar o sistema.</div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" name="senha" required autofocus>
+      </div>
+
+      <div class="modal-erro" id="login-erro"></div>
+
+      <button type="submit" class="botao-verde">Entrar</button>
+
+    </form>
+  </main>
+
+  <script>
+    // O servidor volta para /login?erro=1 quando a senha está errada
+    if (new URLSearchParams(window.location.search).has("erro")) {
+      document.getElementById("login-erro").textContent = "Senha incorreta.";
+    }
+  </script>
+
+</body>
+</html>

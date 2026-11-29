@@ -84,6 +84,19 @@ def inserir_ingrediente(prato_id, insumo_id, quantidade):
     return True
 
 
+def atualizar_ingrediente(prato_id, ingrediente_id, quantidade):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE prato_ingredientes SET quantidade = ? WHERE id = ? AND prato_id = ?",
+        (quantidade, ingrediente_id, prato_id)
+    )
+    conn.commit()
+    atualizou = cursor.rowcount > 0
+    conn.close()
+    return atualizou
+
+
 def deletar_ingrediente(prato_id, ingrediente_id):
     conn = conectar()
     cursor = conn.cursor()

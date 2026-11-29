@@ -20,19 +20,28 @@ function formatarData(iso) {
   return `${dia}/${mes}/${ano}`;
 }
 
+// Quantos dias faltam para a data (negativo quer dizer que já passou)
+function diasAte(iso) {
+  const [ano, mes, dia] = iso.split("-").map(Number);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  return Math.round((new Date(ano, mes - 1, dia) - hoje) / 86400000);
+}
+
 // Decide a cor e o texto da etiqueta de situação do insumo
 function calcularStatus(insumo) {
   if (insumo.quantidade <= 0) {
     return { classe: "vermelho", texto: "Em falta" };
   }
+  const dias = insumo.validade ? diasAte(insumo.validade) : null;
+  if (dias !== null && dias < 0) {
+    return { classe: "vermelho", texto: "Vencido" };
+  }
   if (insumo.quantidade <= insumo.quantidade_minima) {
     return { classe: "laranja", texto: "Baixo" };
   }
-  if (insumo.validade) {
-    const dias = Math.ceil((new Date(insumo.validade) - new Date()) / 86400000);
-    if (dias <= DIAS_ALERTA_VENCIMENTO) {
-      return { classe: "roxo", texto: "Próximo do vencimento" };
-    }
+  if (dias !== null && dias <= DIAS_ALERTA_VENCIMENTO) {
+    return { classe: "roxo", texto: "Próximo do vencimento" };
   }
   return { classe: "verde", texto: "Normal" };
 }
@@ -158,7 +167,8 @@ async function salvarInsumo(evento) {
 // Pede confirmação e remove o insumo
 async function excluirInsumo(id) {
   const insumo = insumos.find((item) => item.id === Number(id));
-  if (!insumo || !confirm(`Remover "${insumo.nome}" do estoque?`)) return;
+  const pergunta = `Remover "${insumo?.nome}" do estoque? O histórico dele e o uso nos pratos também serão apagados.`;
+  if (!insumo || !confirm(pergunta)) return;
 
   await fetch(`/api/insumos/${id}`, { method: "DELETE" });
   carregarInsumos();
@@ -184,5 +194,89 @@ document.getElementById("lista-insumos").addEventListener("click", (evento) => {
   if (excluir) excluirInsumo(excluir.dataset.id);
 });
 
-// Ao abrir a página, carrega os insumos
-carregarInsumos();
+// ---------- entrada, saída e perda ----------
+
+const modalMovimento = document.getElementById("modal-movimento");
+const formMovimento = document.getElementById("form-movimento");
+const movimentoErro = document.getElementById("movimento-erro");
+const TITULOS_MOVIMENTO = { entrada: "Registrar entrada", saida: "Registrar saída", perda: "Registrar perda" };
+
+// "entrada", "saida" ou "perda", conforme o botão clicado
+let tipoMovimento = "entrada";
+
+// Mostra uma mensagem no topo da tela (laranja quando é um alerta)
+function mostrarAviso(texto, alerta) {
+  const aviso = document.getElementById("aviso-estoque");
+  aviso.textContent = texto;
+  aviso.className = alerta ? "aviso-topo visivel alerta" : "aviso-topo visivel";
+}
+
+// Abre a janela de movimentação com a lista de insumos
+function abrirMovimento(tipo) {
+  tipoMovimento = tipo;
+  formMovimento.reset();
+  movimentoErro.textContent = "";
+  document.getElementById("movimento-titulo").textContent = TITULOS_MOVIMENTO[tipo];
+  document.getElementById("movimento-campo-motivo").hidden = tipo !== "perda";
+  document.getElementById("movimento-insumo").innerHTML = [...insumos]
+    .sort((a, b) => a.nome.localeCompare(b.nome))
+    .map((i) => `<option value="${i.id}">${escapar(i.nome)} (${i.quantidade} ${escapar(i.unidade)})</option>`)
+    .join("");
+  modalMovimento.classList.add("aberto");
+}
+
+// Esconde a janela de movimentação
+function fecharMovimento() {
+  modalMovimento.classList.remove("aberto");
+}
+
+// Envia a entrada, saída ou perda para o servidor
+async function salvarMovimento(evento) {
+  evento.preventDefault();
+  movimentoErro.textContent = "";
+
+  const id = document.getElementById("movimento-insumo").value;
+  const corpo = { quantidade: Number(document.getElementById("movimento-quantidade").value) };
+  if (tipoMovimento === "perda") corpo.motivo = document.getElementById("movimento-motivo").value;
+
+  // trava o botão para não registrar duas vezes enquanto o servidor responde
+  const botao = formMovimento.querySelector("button[type=submit]");
+  botao.disabled = true;
+  try {
+    const resposta = await fetch(`/api/insumos/${id}/${tipoMovimento}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) {
+      movimentoErro.textContent = dados.erro || "Não foi possível registrar.";
+      return;
+    }
+    fecharMovimento();
+    mostrarAviso(dados.aviso ? `${dados.mensagem} ${dados.aviso}` : dados.mensagem, Boolean(dados.aviso));
+    carregarInsumos();
+  } catch (erro) {
+    movimentoErro.textContent = "Não foi possível conectar ao servidor.";
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+// Liga os botões Entrada, Saída e Perda e a janela às suas funções
+document.querySelectorAll("[data-movimento]").forEach((botao) => {
+  botao.addEventListener("click", () => abrirMovimento(botao.dataset.movimento));
+});
+document.querySelectorAll("[data-fechar-movimento]").forEach((el) => {
+  el.addEventListener("click", fecharMovimento);
+});
+modalMovimento.addEventListener("click", (evento) => {
+  if (evento.target === modalMovimento) fecharMovimento();
+});
+formMovimento.addEventListener("submit", salvarMovimento);
+
+// Ao abrir a página, carrega os insumos. Se veio da tela Início com ?acao=, abre a janela
+carregarInsumos().then(() => {
+  const acao = new URLSearchParams(window.location.search).get("acao");
+  if (TITULOS_MOVIMENTO[acao]) abrirMovimento(acao);
+});
