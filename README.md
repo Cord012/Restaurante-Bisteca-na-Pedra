@@ -10,7 +10,7 @@ Sistema web de controle de estoque para o restaurante Bisteca na Pedra.
 - **Estoque:** cadastro, edição e exclusão de insumos, com registro de entrada, saída e perda.
 - **Pratos:** cadastro de pratos com preço e dos ingredientes que cada um usa.
 - **Relatórios:** consumo do mês, comparação com o mês anterior, sugestão de compra, perdas e histórico por dia.
-- **Login:** acesso protegido por senha.
+- **Login:** acesso protegido por senha, pedida de novo ao fechar o navegador ou após 10 minutos sem uso. O site pede aos buscadores para não ser listado.
 
 ## Tecnologias
 
