@@ -5,7 +5,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from src.datas import hoje
 from src.insumos import Insumo
 from src.login import configurar_login
-from src.relatorios import montar_relatorio
+from src.relatorios import ler_mes, montar_relatorio
 from src.database.conexao import inicializar_banco
 from src.database.insumos import (
     buscar_insumo_por_id,
@@ -105,7 +105,13 @@ def resumo():
 # Consumo, comparação entre meses, sugestão de compra, histórico e perdas
 @app.route("/api/relatorios", methods=["GET"])
 def relatorios():
-    return jsonify(montar_relatorio())
+    texto = request.args.get("mes")  # AAAA-MM; sem ele, mostra o mês atual
+    if not texto:
+        return jsonify(montar_relatorio())
+    mes = ler_mes(texto)
+    if mes is None:
+        return jsonify({"erro": "Mês inválido."}), 400
+    return jsonify(montar_relatorio(mes))
 
 def ler_nome(dados):
     nome = (dados.get("nome") or "").strip()

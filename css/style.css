@@ -1098,3 +1098,23 @@ body { background: #dfe3ea; }
 .linha-ing.cabecalho { color: #3d4555; }
 
 .linha.cabecalho, .linha-estoque.cabecalho, .linha-ing.cabecalho { font-weight: bold; }
+
+/* ESCOLHA DO MÊS NOS RELATÓRIOS */
+.periodo { cursor: pointer; }
+.periodo:hover { border-color: #3b6ee0; }
+
+/* o espaço da direita fica embaixo da seta, para o clique nela também abrir a lista */
+.periodo select {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding-right: 26px;
+  margin-right: -26px;
+}
+
+.periodo select:disabled { cursor: wait; }
+.periodo .seta { pointer-events: none; }
+

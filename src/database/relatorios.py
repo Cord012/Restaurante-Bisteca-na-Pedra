@@ -21,5 +21,9 @@ def consultar_dados_relatorio(inicio, fim):
     cursor.execute("SELECT * FROM insumos")
     insumos = cursor.fetchall()
 
+    # meses (AAAA-MM) que têm alguma movimentação, para a lista de escolha na tela
+    cursor.execute("SELECT DISTINCT substr(data, 1, 7) FROM movimentacoes WHERE data <= ?", (fim.isoformat(),))
+    meses = [linha[0] for linha in cursor.fetchall()]
+
     conn.close()
-    return movimentos, insumos
+    return movimentos, insumos, meses

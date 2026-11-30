@@ -1,5 +1,5 @@
 import math
-from datetime import timedelta
+from datetime import date, timedelta
 
 from src.database.relatorios import consultar_dados_relatorio
 from src.datas import hoje
@@ -68,40 +68,66 @@ def somar_consumo(movimentos, inicio, fim):
     return [totais[insumo_id] for insumo_id in sorted(totais)]
 
 
-def montar_relatorio():
-    fim = hoje()
-    inicio_atual = fim.replace(day=1)
-    fim_anterior = inicio_atual - timedelta(days=1)
-    inicio_anterior = fim_anterior.replace(day=1)
-    inicio_historico = fim - timedelta(days=DIAS_HISTORICO - 1)
+# Transforma "AAAA-MM" no primeiro dia do mês (None se for inválido ou um mês que ainda não chegou)
+def ler_mes(texto):
+    try:
+        dia = date.fromisoformat(f"{texto}-01")
+    except ValueError:
+        return None
+    return dia if dia <= hoje() else None
 
-    # busca de uma vez o período mais antigo que o relatório precisa
-    movimentos, insumos = consultar_dados_relatorio(min(inicio_anterior, inicio_historico), fim)
+
+# mes é o primeiro dia do mês escolhido na tela (sem ele, usa o mês atual)
+def montar_relatorio(mes=None):
+    data_de_hoje = hoje()
+    mes_atual = data_de_hoje.replace(day=1)
+    inicio_mes = mes or mes_atual
+    # último dia do mês escolhido (no mês atual, vai só até hoje)
+    proximo_mes = (inicio_mes + timedelta(days=32)).replace(day=1)
+    fim_mes = min(proximo_mes - timedelta(days=1), data_de_hoje)
+    fim_anterior = inicio_mes - timedelta(days=1)
+    inicio_anterior = fim_anterior.replace(day=1)
+
+    # no mês atual o histórico mostra os últimos dias; em um mês antigo, o mês inteiro
+    eh_mes_atual = inicio_mes == mes_atual
+    inicio_historico = data_de_hoje - timedelta(days=DIAS_HISTORICO - 1) if eh_mes_atual else inicio_mes
+    # a sugestão de compra sempre usa o consumo recente, qualquer que seja o mês escolhido
+    inicio_media = data_de_hoje - timedelta(days=DIAS_MEDIA - 1)
+
+    # busca de uma vez, desde a data mais antiga que o relatório precisa
+    movimentos, insumos, meses = consultar_dados_relatorio(
+        min(inicio_anterior, inicio_historico, inicio_media), data_de_hoje
+    )
 
     comparativo = montar_comparativo(
         somar_consumo(movimentos, inicio_anterior, fim_anterior),
-        somar_consumo(movimentos, inicio_atual, fim),
+        somar_consumo(movimentos, inicio_mes, fim_mes),
     )
-    consumo_recente = somar_consumo(movimentos, fim - timedelta(days=DIAS_MEDIA - 1), fim)
+    consumo_recente = somar_consumo(movimentos, inicio_media, data_de_hoje)
 
     historico = []
     perdas = []
     totais = {"entrada": 0, "saida": 0, "perda": 0}
     for data, _insumo_id, nome, unidade, tipo, motivo, total, vezes in movimentos:
         item = {"data": data, "nome": nome, "unidade": unidade, "quantidade": round(total, 2), "motivo": motivo}
-        if data >= inicio_historico.isoformat():
+        if inicio_historico.isoformat() <= data <= fim_mes.isoformat():
             historico.append({**item, "tipo": tipo})
-        if data >= inicio_atual.isoformat():
+        if inicio_mes.isoformat() <= data <= fim_mes.isoformat():
             totais[tipo] += vezes
-        if tipo == "perda" and data >= inicio_anterior.isoformat():
+        if tipo == "perda" and inicio_anterior.isoformat() <= data <= fim_mes.isoformat():
             perdas.append(item)
+
+    # meses que aparecem na lista: os que têm movimentação e o atual, do mais novo ao mais antigo
+    meses_da_lista = sorted(set(meses) | {mes_atual.isoformat()[:7]}, reverse=True)
 
     return {
         "periodo": {
             "anterior": inicio_anterior.isoformat(),
-            "atual": inicio_atual.isoformat(),
-            "hoje": fim.isoformat(),
+            "atual": inicio_mes.isoformat(),
+            "hoje": fim_mes.isoformat(),
+            "mes_atual": eh_mes_atual,
         },
+        "meses": meses_da_lista,
         "comparativo": comparativo,
         "reposicao": sugerir_compras(insumos, consumo_recente),
         "dias_media": DIAS_MEDIA,

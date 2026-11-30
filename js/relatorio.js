@@ -4,6 +4,8 @@ const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const NOMES_TIPO = { entrada: "Entrada", saida: "Saída", perda: "Perda" };
 const CORES_TIPO = { entrada: "verde", saida: "laranja", perda: "vermelho" };
+// Lista de meses no topo da tela
+const seletor = document.getElementById("seletor-mes");
 
 // Troca caracteres especiais por texto seguro, para não quebrar o HTML
 function escapar(texto) {
@@ -97,13 +99,27 @@ function textoVariacao(variacao) {
   return `<span class="variacao ${subiu ? "alta" : "baixa"}">${subiu ? "↑" : "↓"} ${Math.abs(variacao)}%</span>`;
 }
 
+// Texto de uma opção da lista: o mês anterior e o escolhido, como "Outubro/2026 - Novembro/2026"
+function textoPeriodo(mes) {
+  const [ano, numero] = mes.split("-").map(Number);
+  const anterior = numero === 1 ? `${MESES[11]}/${ano - 1}` : `${MESES[numero - 2]}/${ano}`;
+  return `${anterior} - ${MESES[numero - 1]}/${ano}`;
+}
+
+// Monta a lista de meses e deixa marcado o que está na tela
+function preencherSeletor(meses, escolhido) {
+  seletor.innerHTML = meses.map((mes) => `<option value="${mes}">${textoPeriodo(mes)}</option>`).join("");
+  seletor.value = escolhido;
+}
+
 // Preenche todas as abas com os dados recebidos
 function preencher(dados) {
-  const { anterior, atual, hoje } = dados.periodo;
-  document.getElementById("periodo-texto").textContent =
-    `${nomeMes(anterior)}/${anterior.slice(0, 4)} - ${nomeMes(atual)}/${atual.slice(0, 4)}`;
+  const { anterior, atual, hoje, mes_atual: mesAtual } = dados.periodo;
+  preencherSeletor(dados.meses, atual.slice(0, 7));
   document.getElementById("legenda-anterior").textContent = nomeMes(anterior);
-  document.getElementById("legenda-atual").textContent = `${nomeMes(atual)} (até ${formatarDia(hoje)})`;
+  // no mês atual, avisa até que dia vão os dados
+  document.getElementById("legenda-atual").textContent =
+    mesAtual ? `${nomeMes(atual)} (até ${formatarDia(hoje)})` : nomeMes(atual);
 
   const emKg = dados.comparativo.filter((i) => i.unidade.toLowerCase() === "kg");
   desenharGrafico(emKg);
@@ -144,7 +160,9 @@ function preencher(dados) {
     "Nenhuma perda registrada."
   );
 
-  document.getElementById("titulo-historico").textContent = `Histórico por dia (últimos ${dados.dias_historico} dias)`;
+  document.getElementById("titulo-historico").textContent = mesAtual
+    ? `Histórico por dia (últimos ${dados.dias_historico} dias)`
+    : `Histórico por dia (${nomeMes(atual)}/${atual.slice(0, 4)})`;
   desenharTabela(
     "tabela-historico",
     ["Data", "Produto", "Tipo", "Quantidade"],
@@ -157,16 +175,24 @@ function preencher(dados) {
   );
 }
 
-// Busca os relatórios no servidor
-async function carregarRelatorios() {
+// Busca os relatórios no servidor (sem mês, vem o mês atual)
+async function carregarRelatorios(mes) {
+  // trava a lista enquanto carrega, para não misturar dois pedidos
+  seletor.disabled = true;
   try {
-    const resposta = await fetch("/api/relatorios");
+    const resposta = await fetch(mes ? `/api/relatorios?mes=${mes}` : "/api/relatorios");
+    if (!resposta.ok) throw new Error(`erro ${resposta.status}`);
     preencher(await resposta.json());
   } catch (erro) {
     console.error("Não foi possível carregar os relatórios:", erro);
-    document.getElementById("periodo-texto").textContent = "Erro ao carregar";
+    seletor.innerHTML = '<option value="">Erro ao carregar</option>';
+  } finally {
+    seletor.disabled = false;
   }
 }
+
+// Ao escolher outro mês na lista, busca os dados dele
+seletor.addEventListener("change", () => carregarRelatorios(seletor.value));
 
 // Troca a aba visível ao clicar
 document.querySelectorAll(".aba").forEach((aba) => {
