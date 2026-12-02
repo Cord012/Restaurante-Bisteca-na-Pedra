@@ -1118,3 +1118,86 @@ body { background: #dfe3ea; }
 .periodo select:disabled { cursor: wait; }
 .periodo .seta { pointer-events: none; }
 
+/* =========================================
+   CELULAR (telas de até 700px)
+   ========================================= */
+@media (max-width: 700px) {
+  /* menu: logo e Sair em cima, os links embaixo ocupando a largura toda */
+  .menu, .rodape-menu { grid-template-columns: 1fr auto; justify-items: stretch; gap: 8px 10px; padding: 10px 14px; }
+  .menu .logo { grid-column: 1; grid-row: 1; }
+  .menu .sair { grid-column: 2; grid-row: 1; justify-self: end; padding: 6px 4px; }
+  .menu .links { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 2px; overflow-x: auto; }
+  .link { flex: 1 1 auto; padding: 8px 6px; font-size: 13px; gap: 5px; white-space: nowrap; }
+
+  .container { padding: 20px 14px 40px; }
+  .titulo { font-size: 23px; }
+  .subtitulo { margin-bottom: 16px; }
+  .caixa { padding: 16px; }
+
+  /* cards do Início: dois por linha */
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .card { padding: 14px; }
+  .cards.cards-3 { grid-template-columns: repeat(3, 1fr); }
+  .cards.cards-3 .card { padding: 12px; }
+  .cards.cards-3 .texto { font-size: 12px; }
+
+  /* Estoque: cada insumo vira um cartão, com o nome de cada informação */
+  .caixa-tabela-estoque { padding: 4px 0; }
+  .linha-estoque.cabecalho { display: none; }
+  .linha-estoque { grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 14px 16px; }
+  .linha-estoque > div:first-child { grid-column: 1 / -1; font-weight: bold; font-size: 15px; }
+  .linha-estoque .col-acoes { grid-column: 1 / -1; justify-content: flex-start; gap: 22px; }
+  .topo-estoque .botoes-topo { width: 100%; }
+  .topo-estoque .botoes-topo .botao-verde { flex: 1 1 100%; justify-content: center; }
+  .filtros .busca { min-width: 0; }
+
+  /* Pratos: nada passa da largura da tela */
+  .pratos-grid > * { min-width: 0; }
+  .prato-topo { flex-wrap: wrap; gap: 12px; }
+  .prato-topo .prato-info { flex: 1 1 140px; }
+  .topo-pagina .botao-verde { width: 100%; justify-content: center; }
+
+  /* Relatórios */
+  .periodo { align-self: stretch; }
+  .periodo select { flex: 1; }
+  .aba { white-space: nowrap; flex-shrink: 0; padding: 10px 12px; }
+  .rolagem .linha.cabecalho { display: none; }
+  .rolagem .linha { min-width: 0; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 4px; }
+  .rolagem .linha > div:first-child { grid-column: 1 / -1; font-weight: bold; }
+  .grafico { height: 200px; }
+  .barra { width: 10px; }
+}
+
+/* o nome da informação aparece em cima de cada valor (Estoque e tabelas dos Relatórios) */
+@media (max-width: 700px) {
+  .linha-estoque > [data-label]::before,
+  .rolagem .linha > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #3d4555;
+  }
+  .rolagem .linha > div:first-child::before { display: none; }
+}
+
+/* celular: acertos finos (nada passa da largura, cabeçalhos sem encostar) */
+@media (max-width: 700px) {
+  .colunas > *, .coluna-direita > * { min-width: 0; }
+
+  .busca { margin: 0 0 12px; min-width: 0; }
+  .filtros .busca { margin: 0; }
+
+  .linha { grid-template-columns: 1.6fr 1fr 1.4fr; gap: 8px; }
+  .linha.cabecalho { font-size: 12px; }
+  .tabela-ing .linha-ing { grid-template-columns: 1.6fr 1fr 0.8fr 56px; gap: 6px; font-size: 13px; }
+  .linha-ing.cabecalho { font-size: 12px; }
+
+  .legenda { flex-wrap: wrap; gap: 6px 14px; }
+  .grafico, .grupo { min-width: 0; }
+  .barras-area { gap: 4px; padding: 0 2px; }
+  .rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+}

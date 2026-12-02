@@ -45,7 +45,8 @@ function desenharTabela(id, colunas, linhas, mensagemVazia) {
   const classe = `linha tabela-${colunas.length}`;
   const cabecalho = `<div class="${classe} cabecalho">${colunas.map((c) => `<div>${c}</div>`).join("")}</div>`;
   const corpo = linhas
-    .map((celulas) => `<div class="${classe}">${celulas.map((c) => `<div>${c}</div>`).join("")}</div>`)
+    // data-label guarda o nome da coluna, que as telas pequenas mostram em cima de cada valor
+    .map((celulas) => `<div class="${classe}">${celulas.map((c, i) => `<div data-label="${colunas[i]}">${c}</div>`).join("")}</div>`)
     .join("");
   caixa.innerHTML = `<div class="rolagem">${cabecalho}${corpo}</div>`;
 }

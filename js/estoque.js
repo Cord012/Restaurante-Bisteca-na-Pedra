@@ -61,11 +61,11 @@ function renderizarInsumos(lista) {
     html += `
       <div class="linha-estoque">
         <div>${escapar(insumo.nome)}</div>
-        <div>${escapar(insumo.unidade)}</div>
-        <div>${insumo.quantidade}</div>
-        <div>${insumo.quantidade_minima}</div>
-        <div>${formatarData(insumo.validade)}</div>
-        <div><span class="badge ${status.classe}">${status.texto}</span></div>
+        <div data-label="Unidade">${escapar(insumo.unidade)}</div>
+        <div data-label="Quantidade">${insumo.quantidade}</div>
+        <div data-label="Qtd. mínima">${insumo.quantidade_minima}</div>
+        <div data-label="Validade">${formatarData(insumo.validade)}</div>
+        <div data-label="Status"><span class="badge ${status.classe}">${status.texto}</span></div>
         <div class="col-acoes">
           <span class="acao-icone-tabela editar" data-id="${insumo.id}"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span>
           <span class="acao-icone-tabela excluir" data-id="${insumo.id}"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></span>
