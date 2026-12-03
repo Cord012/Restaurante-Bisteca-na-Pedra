@@ -5,7 +5,7 @@ import time
 from flask import jsonify, redirect, request, send_from_directory, session
 
 # endereços que abrem sem estar logado
-LIVRES = ("/login", "/css/")
+LIVRES = ("/login", "/css/", "/img/")
 
 # depois desse tempo sem usar o site, a senha é pedida de novo
 MINUTOS_SEM_USO = 10

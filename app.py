@@ -45,6 +45,10 @@ def pagina_inicial():
 def arquivo_css(nome_arquivo):
     return send_from_directory("css", nome_arquivo)
 
+@app.route("/img/<path:nome_arquivo>")
+def arquivo_imagem(nome_arquivo):
+    return send_from_directory("img", nome_arquivo)
+
 @app.route("/js/<path:nome_arquivo>")
 def arquivo_js(nome_arquivo):
     return send_from_directory("js", nome_arquivo)

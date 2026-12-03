@@ -1201,3 +1201,8 @@ body { background: #dfe3ea; }
   .barras-area { gap: 4px; padding: 0 2px; }
   .rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 }
+
+/* LOGO DO RESTAURANTE */
+.logo-icone { width: 38px; height: 38px; padding: 3px; background: #fdf1e3; }
+.logo-icone img { width: 100%; height: 100%; object-fit: contain; }
+.logo-login { width: 100%; border-radius: 12px; margin-bottom: 14px; }
